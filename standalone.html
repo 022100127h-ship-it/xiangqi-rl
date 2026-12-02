@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xiàngqí · Auto-aprendizaje</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Ma+Shan+Zheng&display=swap">
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#160a08; --panel:#241310; --edge:#4a2a1e;
+    --ink:#f3e4d2; --muted:#c09f86; --faint:#8a6a55;
+    --gold:#e7b24b; --gold-soft:#f6d79a;
+    --wood:#e6c07a; --wood2:#d9ad63; --line:#6b4321;
+    --disc:#f4ddb0; --disc-edge:#7a4e24; --disc-sh:#caa365;
+    --red:#b4232a; --black:#20211e;
+    --font-disp:"Ma Shan Zheng",cursive; --font-cjk:"Noto Serif SC",serif;
+    --font-body:"Inter",ui-sans-serif,system-ui,sans-serif;
+    --font-mono:ui-monospace,"Space Mono",monospace;
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:radial-gradient(120% 90% at 50% -10%,#3a1510 0,transparent 55%),var(--bg);
+    color:var(--ink);font-family:var(--font-body);line-height:1.5;
+    padding:24px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));
+    max-width:1120px;margin-inline:auto}
+  header{text-align:center;margin-bottom:18px}
+  .eyebrow{font-family:var(--font-mono);font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin:0 0 4px}
+  h1{font-family:var(--font-disp);font-weight:400;font-size:clamp(2rem,6vw,3.2rem);margin:0;color:var(--gold-soft);
+     text-shadow:0 2px 0 #000,0 0 30px rgba(231,178,75,.3);letter-spacing:.06em}
+  .sub{color:var(--muted);margin:6px auto 0;max-width:68ch;font-size:.93rem}
+  .stage{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;justify-content:center}
+  .left{flex:1 1 420px;min-width:min(100%,300px);max-width:560px}
+  .right{flex:1 1 300px;min-width:min(100%,280px);max-width:390px;display:flex;flex-direction:column;gap:14px}
+  .board-wrap{position:relative;border-radius:14px;padding:12px;
+    background:linear-gradient(160deg,#5a3a1a,#3a2410);border:1px solid #6b451f;
+    box-shadow:0 18px 50px rgba(0,0,0,.55), inset 0 0 40px rgba(0,0,0,.35)}
+  .board{position:relative;width:100%;container-type:inline-size;aspect-ratio:98/108;border-radius:7px;overflow:hidden;
+    background:linear-gradient(175deg,var(--wood),var(--wood2));box-shadow:inset 0 0 0 2px #00000022}
+  .board svg{position:absolute;inset:0;width:100%;height:100%}
+  .pieces{position:absolute;inset:0}
+  .pc{position:absolute;width:9.3%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 36% 30%,#fff2d6,var(--disc) 58%,var(--disc-sh));border:1px solid var(--disc-edge);
+    box-shadow:0 2px 4px rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.35), inset 0 0 0 3.5px var(--pcring,var(--red));
+    font-family:var(--font-cjk);font-weight:700;font-size:5.2cqw;line-height:1;
+    transition:left .18s ease,top .18s ease;user-select:none;z-index:2}
+  .pc.r{--pcring:#c0392b;color:var(--red)} .pc.b{--pcring:#2b2b2b;color:var(--black)}
+  .mk{position:absolute;width:9.3%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+    border:2px solid var(--gold);box-shadow:0 0 10px rgba(231,178,75,.6);z-index:1;pointer-events:none}
+  .card{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:12px 14px}
+  .banner{display:flex;align-items:center;gap:10px;min-height:50px;font-size:.92rem}
+  .banner .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--gold);box-shadow:0 0 8px currentColor;color:var(--gold)}
+  .banner.red .dot{color:var(--red);background:var(--red)} .banner.black .dot{color:#ddd;background:#ddd}
+  .banner b{font-family:var(--font-cjk);color:var(--gold-soft)}
+  .turn{display:flex;gap:8px}
+  .side{flex:1;text-align:center;border:1px solid var(--edge);border-radius:10px;padding:7px;background:#1b0f0b;font-size:.8rem;color:var(--muted)}
+  .side.active{border-color:var(--gold);box-shadow:0 0 0 1px rgba(231,178,75,.3)}
+  .side b{display:block;font-family:var(--font-cjk);font-size:1.15rem;margin-bottom:1px}
+  .side.red b{color:var(--red)} .side.black b{color:#e9e4da}
+  .hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .stat{background:#180d09;border:1px solid #37211a;border-radius:10px;padding:8px;text-align:center}
+  .stat .k{font-family:var(--font-mono);font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0}
+  .stat .v{font-family:var(--font-cjk);font-weight:700;font-size:1.2rem;margin:2px 0 0;color:var(--gold-soft);font-variant-numeric:tabular-nums}
+  .controls{display:flex;flex-wrap:wrap;gap:8px}
+  button{font-family:var(--font-body);font-weight:600;font-size:.85rem;cursor:pointer;border:1px solid #5a3a22;
+    background:#2a180f;color:var(--gold-soft);border-radius:10px;padding:9px 13px;transition:transform .08s,border-color .15s,background .15s}
+  button:hover:not(:disabled){border-color:var(--gold);background:#35200f} button:active:not(:disabled){transform:translateY(1px)}
+  button.primary{background:linear-gradient(180deg,var(--gold),#b9821f);border-color:var(--gold);color:#241402}
+  button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
+  .row label{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+  input[type=range]{accent-color:var(--gold);flex:1;min-width:90px} input[type=checkbox]{accent-color:var(--gold);width:15px;height:15px}
+  .vals h3,.tally h3{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:0 0 9px}
+  .vals .who{font-family:var(--font-cjk);font-size:.82rem;font-weight:700;margin:4px 0 6px}
+  .bar{display:grid;grid-template-columns:72px 1fr 42px;align-items:center;gap:8px;margin-bottom:6px;font-size:.8rem}
+  .bar .lab{color:var(--muted)} .bar .lab small{color:var(--faint);font-family:var(--font-cjk)}
+  .bar .track{height:12px;background:#180d09;border-radius:6px;overflow:hidden;border:1px solid #37211a}
+  .bar .fill{height:100%;background:linear-gradient(90deg,#b9821f,var(--gold));transition:width .4s}
+  .bar .num{font-family:var(--font-mono);font-size:.78rem;color:var(--gold-soft);text-align:right}
+  .tally .seg{display:flex;height:16px;border-radius:8px;overflow:hidden;border:1px solid #37211a;background:#180d09}
+  .tally .seg i{display:block;height:100%} .tally .seg .r{background:var(--red)} .tally .seg .d{background:#6a5a44} .tally .seg .b{background:#cdbfae}
+  .tally .leg{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:.7rem;color:var(--muted);margin-top:5px}
+  footer{margin-top:22px;color:var(--faint);font-size:.76rem;text-align:center;max-width:80ch;margin-inline:auto}
+  footer b{color:var(--muted)}
+  @media (max-width:560px){.hud{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">象棋 · Aprendizaje por Refuerzo (auto-juego)</p>
+  <h1>象棋</h1>
+  <p class="sub">Xiàngqí (ajedrez chino). <b>Dos agentes independientes</b> — <b style="color:var(--red)">Rojo</b> y <b style="color:#e9e4da">Negro</b> — juegan entre sí. Cada uno tiene su propio cerebro, empieza <b>sin saber nada</b> (todas las piezas valen 1) y <b style="color:var(--gold-soft)">aprende el valor de cada pieza</b> según gane o pierda. Míralos aprender desde la primera partida.</p>
+</header>
+<div class="stage">
+  <div class="left">
+    <div class="board-wrap"><div class="board" id="board"><div class="pieces" id="pieces"></div></div></div>
+  </div>
+  <div class="right">
+    <div class="card banner" id="banner"><span class="dot"></span><span id="bannerText">Cargando modelo…</span></div>
+    <div class="turn">
+      <div class="side red" id="sideR"><b>帥</b>Rojo</div>
+      <div class="side black" id="sideB"><b>將</b>Negro</div>
+    </div>
+    <div class="hud">
+      <div class="stat"><p class="k">Partidas</p><p class="v" id="gamesV">0</p></div>
+      <div class="stat"><p class="k">Jugada</p><p class="v" id="plyV">0</p></div>
+      <div class="stat"><p class="k">ε explora</p><p class="v" id="epsV">0.60</p></div>
+    </div>
+    <div class="controls">
+      <button class="primary" id="run">▶ Entrenar</button>
+      <button id="stepBtn">Jugada</button>
+      <button id="newGame">Nueva partida</button>
+      <button id="resetAgent">Reiniciar desde cero</button>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:9px"><span>Velocidad</span><input type="range" id="speed" min="0" max="100" value="60"><span id="turboTag" style="font-family:var(--font-mono);font-size:.7rem"></span></div>
+      <div class="row"><label><input type="checkbox" id="learn" checked> Aprender mientras juega</label></div>
+    </div>
+    <div class="card vals">
+      <h3>Valor de pieza aprendido (Soldado = 1)</h3>
+      <div class="who" style="color:var(--red)">Agente Rojo 帥</div>
+      <div id="barsR"></div>
+      <div class="who" style="color:#e9e4da">Agente Negro 將</div>
+      <div id="barsB"></div>
+    </div>
+    <div class="card tally">
+      <h3>Resultados</h3>
+      <div class="seg"><i class="r" id="segR" style="width:33%"></i><i class="d" id="segD" style="width:34%"></i><i class="b" id="segB" style="width:33%"></i></div>
+      <div class="leg"><span id="legR" style="color:var(--red)">Rojo 0</span><span id="legD">Tablas 0</span><span id="legB" style="color:#cdbfae">Negro 0</span></div>
+    </div>
+  </div>
+</div>
+<footer>
+  <b>Reglas:</b> General y Consejeros no salen del palacio; Elefantes no cruzan el río; el Caballo puede ser bloqueado "por la pata"; el Carro se mueve como la torre; el Cañón necesita una pieza-pantalla para capturar; el Soldado avanza y, tras cruzar el río, también de lado. Prohibido dejar los dos generales enfrentados. Se gana por jaque mate o ahogado.
+  <b>Agentes:</b> dos jugadores independientes (Rojo y Negro), cada uno con su propio modelo = evaluación lineal de material + búsqueda negamax (2 jugadas); cada uno aprende sus pesos por resultado de partida (Monte-Carlo).
+</footer>
+<script>/* ============================================================
+ * engine.js — Motor de reglas de Xiàngqí (ajedrez chino)
+ * Lógica pura, sin interfaz. Funciona en navegador y en Node.
+ *   Navegador:  window.XQEngine
+ *   Node:       const XQ = require('./engine')
+ * Tablero: matriz B[10][9]. B[r][c] = 'rX' / 'bX' / null
+ *   color: 'r' (Rojo, abajo) | 'b' (Negro, arriba)
+ *   tipo : G general, A consejero, E elefante, H caballo,
+ *          R carro, C cañón, S soldado
+ * Filas r=0..9 (0 = base roja abajo), columnas c=0..8.
+ * ============================================================ */
+(function (root, factory) {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory();
+  else root.XQEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // Carácter tradicional de cada pieza según color
+  const CH = {
+    r: { G:'帥', A:'仕', E:'相', H:'傌', R:'俥', C:'炮', S:'兵' },
+    b: { G:'將', A:'士', E:'象', H:'馬', R:'車', C:'砲', S:'卒' }
+  };
+  // Tipos con "valor" aprendible (el general no cuenta como material)
+  const TYPES = ['A','E','H','R','C','S'];
+
+  const opp = c => c === 'r' ? 'b' : 'r';
+  const inB = (r,c) => r>=0 && r<=9 && c>=0 && c<=8;
+  const sgn = x => x>0 ? 1 : x<0 ? -1 : 0;
+
+  function initBoard(){
+    const B = Array.from({length:10}, () => Array(9).fill(null));
+    const back = ['R','H','E','A','G','A','E','H','R'];
+    for (let c=0;c<9;c++){ B[0][c]='r'+back[c]; B[9][c]='b'+back[c]; }
+    B[2][1]='rC'; B[2][7]='rC'; B[7][1]='bC'; B[7][7]='bC';
+    for (let c=0;c<9;c+=2){ B[3][c]='rS'; B[6][c]='bS'; }
+    return B;
+  }
+  const clone = B => B.map(row => row.slice());
+  const inPalace = (col,r,c) => c>=3 && c<=5 && (col==='r' ? (r>=0&&r<=2) : (r>=7&&r<=9));
+  const crossed  = (col,r) => col==='r' ? r>=5 : r<=4;
+
+  // Movimientos pseudo-legales de la pieza en (r,c) (sin considerar jaque propio)
+  function pieceMoves(B,r,c){
+    const p=B[r][c], col=p[0], t=p[1], mv=[];
+    const own = x => x && x[0]===col;
+    const push = (tr,tc) => { if (inB(tr,tc) && !own(B[tr][tc])) mv.push([tr,tc]); };
+    if (t==='G'){
+      for (const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){ const tr=r+dr,tc=c+dc; if (inPalace(col,tr,tc)&&!own(B[tr][tc])) mv.push([tr,tc]); }
+      const dir = col==='r'?1:-1; let rr=r+dir;                 // general volador
+      while (rr>=0&&rr<=9){ const q=B[rr][c]; if (q){ if (q[0]!==col&&q[1]==='G') mv.push([rr,c]); break; } rr+=dir; }
+    } else if (t==='A'){
+      for (const [dr,dc] of [[1,1],[1,-1],[-1,1],[-1,-1]]){ const tr=r+dr,tc=c+dc; if (inPalace(col,tr,tc)&&!own(B[tr][tc])) mv.push([tr,tc]); }
+    } else if (t==='E'){
+      for (const [dr,dc] of [[2,2],[2,-2],[-2,2],[-2,-2]]){ const tr=r+dr,tc=c+dc;
+        if (!inB(tr,tc)) continue; if (col==='r'&&tr>4) continue; if (col==='b'&&tr<5) continue; // no cruza el río
+        if (B[r+dr/2][c+dc/2]) continue;                      // "ojo del elefante" bloqueado
+        push(tr,tc); }
+    } else if (t==='H'){
+      const cand=[[2,1,1,0],[2,-1,1,0],[-2,1,-1,0],[-2,-1,-1,0],[1,2,0,1],[-1,2,0,1],[1,-2,0,-1],[-1,-2,0,-1]];
+      for (const [dr,dc,lr,lc] of cand){ const tr=r+dr,tc=c+dc; if (!inB(tr,tc)) continue; if (B[r+lr][c+lc]) continue; push(tr,tc); } // pata bloqueada
+    } else if (t==='R'){
+      for (const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){ let tr=r+dr,tc=c+dc;
+        while (inB(tr,tc)){ if (!B[tr][tc]) mv.push([tr,tc]); else { if (B[tr][tc][0]!==col) mv.push([tr,tc]); break; } tr+=dr; tc+=dc; } }
+    } else if (t==='C'){
+      for (const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){ let tr=r+dr,tc=c+dc, jumped=false;
+        while (inB(tr,tc)){ if (!jumped){ if (!B[tr][tc]) mv.push([tr,tc]); else jumped=true; }
+          else if (B[tr][tc]){ if (B[tr][tc][0]!==col) mv.push([tr,tc]); break; } tr+=dr; tc+=dc; } }
+    } else if (t==='S'){
+      const fwd = col==='r'?1:-1; push(r+fwd,c);
+      if (crossed(col,r)){ push(r,c-1); push(r,c+1); }         // de lado tras cruzar el río
+    }
+    return mv;
+  }
+
+  function genPseudo(B,col){
+    const list=[];
+    for (let r=0;r<10;r++) for (let c=0;c<9;c++){ const p=B[r][c];
+      if (p && p[0]===col) for (const [tr,tc] of pieceMoves(B,r,c)) list.push({fr:r,fc:c,tr,tc}); }
+    return list;
+  }
+  function findGen(B,col){ for (let r=0;r<10;r++) for (let c=0;c<9;c++) if (B[r][c]===col+'G') return [r,c]; return null; }
+  function applyMove(B,m){ const nb=clone(B); nb[m.tr][m.tc]=nb[m.fr][m.fc]; nb[m.fr][m.fc]=null; return nb; }
+
+  // ¿La casilla (gr,gc) está atacada por el color `by`?  (dirigido, rápido)
+  function attacked(B,gr,gc,by){
+    // Carro / Cañón / General volador por ortogonales
+    for (const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      let r=gr+dr,c=gc+dc, first=null;
+      while (inB(r,c)){ const q=B[r][c];
+        if (q){ if (first===null){ first=q; if (q[0]===by && (q[1]==='R'||q[1]==='G')) return true; }
+                else { if (q[0]===by && q[1]==='C') return true; break; } }
+        r+=dr; c+=dc; }
+    }
+    // Caballo (con bloqueo de pata)
+    for (const [dr,dc] of [[-2,-1],[-2,1],[2,-1],[2,1],[-1,-2],[1,-2],[-1,2],[1,2]]){
+      const r=gr+dr,c=gc+dc; if (!inB(r,c) || B[r][c]!==by+'H') continue;
+      const legR = Math.abs(dr)===2 ? r-sgn(dr) : r;
+      const legC = Math.abs(dc)===2 ? c-sgn(dc) : c;
+      if (!B[legR][legC]) return true;
+    }
+    // Soldado enemigo
+    const fwd = by==='r'?1:-1;
+    if (inB(gr-fwd,gc) && B[gr-fwd][gc]===by+'S') return true;
+    for (const dc of [-1,1]){ const c=gc+dc; if (inB(gr,c) && B[gr][c]===by+'S' && crossed(by,gr)) return true; }
+    return false;
+  }
+  const inCheck = (B,col) => { const g=findGen(B,col); if (!g) return true; return attacked(B,g[0],g[1],opp(col)); };
+
+  // Movimientos legales: no dejan al general propio en jaque (ni enfrentado al rival)
+  function legalMoves(B,col){
+    const out=[]; for (const m of genPseudo(B,col)) if (!inCheck(applyMove(B,m),col)) out.push(m); return out;
+  }
+  // Vector de material (Rojo - Negro) por tipo [A,E,H,R,C,S]
+  function featureVec(B){
+    const f=[0,0,0,0,0,0];
+    for (let r=0;r<10;r++) for (let c=0;c<9;c++){ const p=B[r][c]; if (!p) continue;
+      const i=TYPES.indexOf(p[1]); if (i<0) continue; f[i]+= p[0]==='r'?1:-1; }
+    return f;
+  }
+
+  return { CH, TYPES, opp, inB, initBoard, clone, inPalace, crossed,
+           pieceMoves, genPseudo, findGen, applyMove, attacked, inCheck, legalMoves, featureVec };
+});
+</script>
+<script>/* ============================================================
+ * agent.js — Agente de Aprendizaje por Refuerzo para Xiàngqí
+ * ------------------------------------------------------------
+ * Se usan DOS agentes independientes (uno Rojo, uno Negro): cada
+ * uno tiene su propio modelo (sus propios pesos) y aprende por
+ * separado. No es un agente jugando contra su copia, sino dos
+ * jugadores que aprenden a la vez.
+ *
+ * MODELO (de cada agente) = función de valor lineal sobre el
+ * material, desde la perspectiva de ese agente:
+ *     V(estado) = Σ_i  w_i · (nº piezas propias_i − nº rivales_i)
+ *   con i ∈ {Consejero, Elefante, Caballo, Carro, Cañón, Soldado}.
+ *   Los 6 pesos `w` SON el modelo que se aprende por refuerzo.
+ *
+ * POLÍTICA: negamax con poda alfa-beta a `depth` jugadas usando V,
+ *   más ε-greedy (exploración). Detecta jaque mate / ahogado.
+ *
+ * APRENDIZAJE (Monte-Carlo por resultado, estilo TD-Gammon):
+ *   al terminar la partida, cada agente actualiza sus pesos hacia
+ *   SU resultado (z = +1 si ganó, −1 si perdió, 0 tablas):
+ *     p = tanh(scale·V),  w += α·(z − p)·(1 − p²)·scale·features
+ *
+ *   Navegador: window.XQAgent      Node: const A = require('./agent')
+ * ============================================================ */
+(function (root, factory) {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory(require('./engine'));
+  else root.XQAgent = factory(root.XQEngine);
+})(typeof self !== 'undefined' ? self : this, function (XQ) {
+  'use strict';
+  const { opp, legalMoves, applyMove, featureVec, TYPES } = XQ;
+
+  const DEFAULTS = { alpha: 0.02, scale: 0.08, depth: 2 };
+  const LABELS = [ ['Consejero','仕/士'], ['Elefante','相/象'], ['Caballo','傌/馬'],
+                   ['Carro','俥/車'], ['Cañón','炮/砲'], ['Soldado','兵/卒'] ];
+
+  // Modelo nuevo: pesos ~1 con un pequeño ruido (rompe la simetría entre
+  // los dos agentes para que aprendan por caminos distintos).
+  const jitter = () => 1 + (Math.random() - 0.5) * 0.2;
+  function createModel(){ return { weights: [jitter(),jitter(),jitter(),jitter(),jitter(),jitter()], meta: { games:0 } }; }
+
+  // Features y valor DESDE LA PERSPECTIVA de `col` (ventaja material de col)
+  const featuresFor = (B,col) => { const f = featureVec(B); return col==='r' ? f : f.map(x=>-x); };
+  function evalFor(B,col,w){ const f = featuresFor(B,col); let s=0; for (let i=0;i<6;i++) s+=w[i]*f[i]; return s; }
+
+  // negamax + alfa-beta con los pesos `w` del agente que piensa
+  function ab(B,col,depth,a,b,w){
+    const moves = legalMoves(B,col);
+    if (!moves.length) return -1e6 - depth;                  // sin jugadas = perdió (mate/ahogado)
+    if (depth===0) return evalFor(B,col,w);
+    let best = -1e18;
+    for (const m of moves){ const sc = -ab(applyMove(B,m), opp(col), depth-1, -b, -a, w);
+      if (sc>best) best=sc; if (best>a) a=best; if (a>=b) break; }
+    return best;
+  }
+
+  // Elige jugada para `col` usando SU modelo. eps = prob. de jugada aleatoria.
+  function chooseMove(B, col, model, eps, depth){
+    const w = model.weights, d = depth || DEFAULTS.depth;
+    const moves = legalMoves(B,col);
+    if (!moves.length) return null;
+    if (eps && Math.random() < eps) return moves[(Math.random()*moves.length)|0];
+    let bv=-1e18, best=[];
+    for (const m of moves){ const sc = -ab(applyMove(B,m), opp(col), d-1, -1e18, 1e18, w);
+      if (sc>bv){ bv=sc; best=[m]; } else if (sc===bv) best.push(m); }
+    return best[(Math.random()*best.length)|0];
+  }
+
+  // Actualiza los pesos del agente. record = features DESDE SU perspectiva; z = SU resultado.
+  function learn(model, record, z, opts){
+    const o = Object.assign({}, DEFAULTS, opts||{});
+    const w = model.weights;
+    for (const f of record){
+      let dot=0; for (let i=0;i<6;i++) dot += w[i]*f[i];
+      const p = Math.tanh(o.scale*dot), err = z - p, g = err*(1-p*p)*o.scale;
+      for (let i=0;i<6;i++){ w[i] += o.alpha*g*f[i]; if (w[i]<0.1) w[i]=0.1; if (w[i]>25) w[i]=25; }
+    }
+    return model;
+  }
+
+  function relativeValues(model){
+    const w = model.weights, s = w[5] || 1;
+    return TYPES.map((t,i) => ({ type:t, label:LABELS[i][0], cjk:LABELS[i][1], value: w[i]/s }));
+  }
+
+  return { createModel, featuresFor, evalFor, ab, chooseMove, learn, relativeValues, DEFAULTS, LABELS };
+});
+</script>
+<script>/* ============================================================
+ * app.js — Interfaz: tablero y partida en vivo entre DOS agentes.
+ * El Rojo y el Negro son agentes independientes (cada uno con su
+ * propio modelo). Empiezan sin saber nada y aprenden desde la
+ * primera partida. Usa window.XQEngine y window.XQAgent.
+ * ============================================================ */
+(function () {
+  'use strict';
+  const XQ = window.XQEngine, A = window.XQAgent;
+  const $ = id => document.getElementById(id);
+
+  const UI_DEPTH = 2, PLY_CAP = 200;
+  let LEARN = true;
+  let agentR = A.createModel();      // agente Rojo (su propio cerebro)
+  let agentB = A.createModel();      // agente Negro (otro cerebro distinto)
+  let eps = 0.6;
+  let stats = { games:0, red:0, black:0, draws:0 };
+
+  /* ---------- Tablero (SVG) ---------- */
+  const board = $('board'), piecesEl = $('pieces');
+  const M = 0.9, Wt = 8 + 2*M, Ht = 9 + 2*M;
+  const X = c => M + c, Y = r => M + (9 - r);
+  const line = (x1,y1,x2,y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  const leftP = c => X(c)/Wt*100, topP = r => Y(r)/Ht*100;
+  function buildSVG(){
+    let g='';
+    for (let r=0;r<=9;r++) g += line(X(0),Y(r),X(8),Y(r));
+    g += line(X(0),Y(9),X(0),Y(0)) + line(X(8),Y(9),X(8),Y(0));
+    for (let c=1;c<=7;c++) g += line(X(c),Y(9),X(c),Y(5)) + line(X(c),Y(4),X(c),Y(0));
+    g += line(X(3),Y(0),X(5),Y(2)) + line(X(5),Y(0),X(3),Y(2));
+    g += line(X(3),Y(9),X(5),Y(7)) + line(X(5),Y(9),X(3),Y(7));
+    board.insertAdjacentHTML('afterbegin',
+      `<svg viewBox="0 0 ${Wt} ${Ht}" preserveAspectRatio="none">`+
+      `<g fill="none" stroke="var(--line)" stroke-width="0.045" stroke-linecap="square">${g}</g>`+
+      `<text x="${X(2)}" y="${M+4.62}" fill="var(--line)" font-family="var(--font-cjk)" font-size="0.72" text-anchor="middle" opacity="0.8">楚 河</text>`+
+      `<text x="${X(6)}" y="${M+4.62}" fill="var(--line)" font-family="var(--font-cjk)" font-size="0.72" text-anchor="middle" opacity="0.8">漢 界</text></svg>`);
+  }
+  function render(B,last){
+    piecesEl.innerHTML='';
+    if (last) for (const [r,c] of [[last.fr,last.fc],[last.tr,last.tc]]){
+      const mk=document.createElement('div'); mk.className='mk'; mk.style.left=leftP(c)+'%'; mk.style.top=topP(r)+'%'; piecesEl.appendChild(mk);
+    }
+    for (let r=0;r<10;r++) for (let c=0;c<9;c++){ const p=B[r][c]; if (!p) continue;
+      const d=document.createElement('div'); d.className='pc '+p[0]; d.textContent=XQ.CH[p[0]][p[1]];
+      d.style.left=leftP(c)+'%'; d.style.top=topP(r)+'%'; piecesEl.appendChild(d);
+    }
+  }
+
+  /* ---------- Partida: Rojo (agentR) vs Negro (agentB) ---------- */
+  let st, running=false, timer=null;
+  function newGame(){
+    st = { B: XQ.initBoard(), turn:'r', ply:0, rec:[], over:false, last:null };
+    render(st.B,null); updateTurn(); updateHUD();
+    setBanner('', 'Nueva partida. El agente <b style="color:var(--red)">Rojo</b> mueve primero.');
+  }
+  function endGame(z, how){
+    st.over = true; stats.games++;
+    if (z>0) stats.red++; else if (z<0) stats.black++; else stats.draws++;
+    if (LEARN){
+      // cada agente aprende con SU resultado y SU perspectiva
+      A.learn(agentR, st.rec, z);                               // Rojo: features rojo, z
+      A.learn(agentB, st.rec.map(f => f.map(x => -x)), -z);     // Negro: features negro, −z
+    }
+    drawBars(); drawTally(); updateHUD();
+    const who = z>0 ? '<b style="color:var(--red)">Rojo</b> gana' : z<0 ? '<b style="color:#e9e4da">Negro</b> gana' : 'Tablas';
+    setBanner(z>0?'red':z<0?'black':'', `🏁 Partida ${stats.games}: ${who} (${how}) en ${st.ply} jugadas.`);
+    eps = Math.max(0.05, eps*0.999);
+    const resume = running; pause();
+    setTimeout(() => { newGame(); if (resume) play(); }, 1100);
+  }
+  function stepGame(){
+    if (st.over) return;
+    const col = st.turn, agent = col==='r' ? agentR : agentB;
+    const m = A.chooseMove(st.B, col, agent, eps, UI_DEPTH);
+    if (!m){ endGame(col==='r'?-1:1, XQ.inCheck(st.B,col)?'jaque mate':'ahogado'); return; }
+    st.B = XQ.applyMove(st.B, m); st.last = m; st.ply++;
+    st.rec.push(XQ.featureVec(st.B));
+    render(st.B, m);
+    const en = XQ.opp(col), chk = XQ.inCheck(st.B, en);
+    st.turn = en; updateTurn();
+    if (st.ply >= PLY_CAP){ endGame(0, 'límite de jugadas'); return; }
+    setBanner(chk?(en==='r'?'red':'black'):'',
+      `${col==='r'?'Rojo':'Negro'} juega ${XQ.CH[col][st.B[m.tr][m.tc][1]]}${chk?` — ¡Jaque al ${en==='r'?'Rojo':'Negro'}!`:''}`);
+    updateHUD();
+  }
+
+  /* ---------- UI ---------- */
+  function barsHTML(model, mx){
+    return A.relativeValues(model).map(v =>
+      `<div class="bar"><div class="lab">${v.label} <small>${v.cjk}</small></div>`+
+      `<div class="track"><div class="fill" style="width:${(v.value/mx*100).toFixed(1)}%"></div></div>`+
+      `<div class="num">${v.value.toFixed(1)}</div></div>`).join('');
+  }
+  function drawBars(){
+    const mx = Math.max(1, ...A.relativeValues(agentR).map(v=>v.value), ...A.relativeValues(agentB).map(v=>v.value));
+    $('barsR').innerHTML = barsHTML(agentR, mx);
+    $('barsB').innerHTML = barsHTML(agentB, mx);
+  }
+  function drawTally(){
+    const tot=Math.max(1, stats.red+stats.draws+stats.black);
+    $('segR').style.width=(stats.red/tot*100)+'%'; $('segD').style.width=(stats.draws/tot*100)+'%'; $('segB').style.width=(stats.black/tot*100)+'%';
+    $('legR').textContent='Rojo '+stats.red; $('legD').textContent='Tablas '+stats.draws; $('legB').textContent='Negro '+stats.black;
+  }
+  const updateTurn = () => { $('sideR').classList.toggle('active', st.turn==='r'); $('sideB').classList.toggle('active', st.turn==='b'); };
+  const updateHUD = () => { $('gamesV').textContent=stats.games; $('plyV').textContent=st?st.ply:0; $('epsV').textContent=eps.toFixed(2); };
+  const setBanner = (mode,html) => { $('banner').className='card banner'+(mode?' '+mode:''); $('bannerText').innerHTML=html; };
+
+  const delay = () => { const v=+$('speed').value; return Math.round(420*Math.pow(1-v/100,1.8))+8; };
+  function loop(){ if (!running) return; stepGame(); if (st.over) return; timer=setTimeout(loop, delay()); }
+  function play(){ running=true; $('run').textContent='⏸ Pausar'; loop(); }
+  function pause(){ running=false; $('run').textContent='▶ Entrenar'; if (timer) clearTimeout(timer); }
+
+  function wire(){
+    $('run').onclick = () => running ? pause() : play();
+    $('stepBtn').onclick = () => { pause(); if (st.over) newGame(); else stepGame(); };
+    $('newGame').onclick = () => { const r=running; pause(); newGame(); if (r) play(); };
+    $('resetAgent').onclick = () => { pause(); agentR=A.createModel(); agentB=A.createModel();
+      stats={games:0,red:0,black:0,draws:0}; eps=0.6; newGame(); drawBars(); drawTally(); updateHUD();
+      setBanner('','Dos agentes nuevos, desde cero. Pulsa ▶ Entrenar y mira cómo aprenden.'); };
+    const lb=$('learn'); if (lb){ lb.checked=LEARN; lb.onchange=e=>LEARN=e.target.checked; }
+    $('speed').oninput = () => { $('turboTag').textContent = delay()<16?'turbo':''; };
+  }
+
+  /* ---------- Arranque ---------- */
+  buildSVG(); wire(); newGame(); drawBars(); drawTally(); updateHUD();
+  setBanner('', 'Dos agentes <b>sin entrenar</b> (Rojo y Negro). Pulsa ▶ Entrenar y mira cómo aprenden desde la primera partida.');
+  $('turboTag').textContent = delay()<16?'turbo':'';
+})();
+</script>
+</body>
+</html>

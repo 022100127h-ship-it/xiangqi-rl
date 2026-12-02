@@ -1,0 +1,91 @@
+{
+  "r": {
+    "weights": [
+      0.9350336309401078,
+      0.23868043173841988,
+      2.552814799316513,
+      4.902331866698084,
+      1.0547528591289794,
+      0.888754264692235
+    ],
+    "meta": {
+      "games": 0
+    }
+  },
+  "b": {
+    "weights": [
+      0.9346227805982228,
+      0.2383658167892601,
+      2.5620266276848582,
+      4.896254195452606,
+      1.0693882965307313,
+      0.8884414228411954
+    ],
+    "meta": {
+      "games": 0
+    }
+  },
+  "meta": {
+    "games": 700,
+    "depth": 1,
+    "plyCap": 160,
+    "trainedAt": "2026-12-02T19:54:28.069Z",
+    "results": {
+      "red": 245,
+      "black": 197,
+      "draws": 258
+    },
+    "valuesRed": [
+      {
+        "label": "Consejero",
+        "value": 1.052
+      },
+      {
+        "label": "Elefante",
+        "value": 0.269
+      },
+      {
+        "label": "Caballo",
+        "value": 2.872
+      },
+      {
+        "label": "Carro",
+        "value": 5.516
+      },
+      {
+        "label": "Cañón",
+        "value": 1.187
+      },
+      {
+        "label": "Soldado",
+        "value": 1
+      }
+    ],
+    "valuesBlack": [
+      {
+        "label": "Consejero",
+        "value": 1.052
+      },
+      {
+        "label": "Elefante",
+        "value": 0.268
+      },
+      {
+        "label": "Caballo",
+        "value": 2.884
+      },
+      {
+        "label": "Carro",
+        "value": 5.511
+      },
+      {
+        "label": "Cañón",
+        "value": 1.204
+      },
+      {
+        "label": "Soldado",
+        "value": 1
+      }
+    ]
+  }
+}
