@@ -18,6 +18,21 @@ Empiezan **desde cero** y aprenden desde la primera partida.
 | `train.js`     | *(Opcional)* Entrenador offline (Node): juega miles de partidas entre los dos agentes y guarda `model.json`. La interfaz NO lo necesita (aprende en vivo); sirve para pre-entrenar fuera del navegador. |
 | `model.json`   | *(Opcional)* Salida de `train.js`: los pesos aprendidos de ambos agentes + metadatos. |
 | `standalone.html` | Todo en **un solo archivo** (motor + agente + interfaz embebidos); se abre con doble clic. |
+| `engine.py` · `agent.py` · `train.py` | **Versión en Python** del mismo RL (motor, los dos agentes y el entrenador). Para estudiarlo/entrenarlo en Python. |
+| `model_py.json` | Salida de `train.py` (modelos entrenados en Python). |
+
+## Versión en Python
+
+El mismo algoritmo, en Python puro (sin dependencias):
+
+```bash
+python engine.py            # auto-test del motor (debe decir 44 jugadas de apertura)
+python train.py 1000 1      # entrena los 2 agentes y guarda model_py.json
+```
+
+Nota: Python puro es bastante más lento que la versión JS del navegador, así que entrenar
+muchas partidas tarda varios minutos (sube el nº de partidas según tu paciencia). La web
+desplegada sigue usando la versión JS para la demo en vivo.
 
 ## El modelo (qué aprende por refuerzo)
 
