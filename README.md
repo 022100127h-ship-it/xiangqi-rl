@@ -31,8 +31,18 @@ python train.py 1000 1      # entrena los 2 agentes y guarda model_py.json
 ```
 
 Nota: Python puro es bastante más lento que la versión JS del navegador, así que entrenar
-muchas partidas tarda varios minutos (sube el nº de partidas según tu paciencia). La web
-desplegada sigue usando la versión JS para la demo en vivo.
+muchas partidas tarda varios minutos (sube el nº de partidas según tu paciencia).
+
+### Jugar en el navegador con Python (PyScript)
+
+`py.html` ejecuta el **mismo `engine.py` y `agent.py` dentro del navegador** mediante
+**PyScript/Pyodide** (Python compilado a WebAssembly). No necesita servidor Python: se
+sirve como sitio estático igual que la versión JS. Archivos: `py.html`, `main.py` (la
+interfaz) y `pyconfig.json` (carga engine.py y agent.py en el navegador). Es más lento que
+la versión JavaScript porque descarga y ejecuta el intérprete de Python.
+
+- Versión JavaScript (rápida): `index.html`
+- Versión Python (PyScript): `py.html`
 
 ## El modelo (qué aprende por refuerzo)
 
