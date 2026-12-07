@@ -3,11 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Xiàngqí · Python (PyScript)</title>
+<title>Xiàngqí · Auto-aprendizaje</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Ma+Shan+Zheng&display=swap">
-<link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
 <style>
   :root{
     color-scheme:dark;
@@ -69,7 +68,6 @@
     background:#2a180f;color:var(--gold-soft);border-radius:10px;padding:9px 13px;transition:transform .08s,border-color .15s,background .15s}
   button:hover:not(:disabled){border-color:var(--gold);background:#35200f} button:active:not(:disabled){transform:translateY(1px)}
   button.primary{background:linear-gradient(180deg,var(--gold),#b9821f);border-color:var(--gold);color:#241402}
-  button:disabled{opacity:.45;cursor:not-allowed}
   button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
   .row label{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
@@ -84,26 +82,23 @@
   .tally .seg{display:flex;height:16px;border-radius:8px;overflow:hidden;border:1px solid #37211a;background:#180d09}
   .tally .seg i{display:block;height:100%} .tally .seg .r{background:var(--red)} .tally .seg .d{background:#6a5a44} .tally .seg .b{background:#cdbfae}
   .tally .leg{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:.7rem;color:var(--muted);margin-top:5px}
-  .pybadge{display:inline-block;font-family:var(--font-mono);font-size:.62rem;letter-spacing:.1em;color:#3776ab;border:1px solid #3776ab;border-radius:6px;padding:2px 7px;margin-top:6px}
   footer{margin-top:22px;color:var(--faint);font-size:.76rem;text-align:center;max-width:80ch;margin-inline:auto}
   footer b{color:var(--muted)}
-  .py\:hidden,.py-loading{display:none}
   @media (max-width:560px){.hud{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <header>
-  <p class="eyebrow">象棋 · Aprendizaje por Refuerzo · Python en el navegador</p>
+  <p class="eyebrow">象棋 · Aprendizaje por Refuerzo (auto-juego)</p>
   <h1>象棋</h1>
-  <p class="sub">Xiàngqí (ajedrez chino). <b>Dos agentes independientes</b> — <b style="color:var(--red)">Rojo</b> y <b style="color:#e9e4da">Negro</b> — juegan entre sí y aprenden el valor de cada pieza. Todo el motor y el agente de refuerzo corren en <b>Python</b> dentro del navegador mediante PyScript.</p>
-  <span class="pybadge">▶ engine.py + agent.py · PyScript / Pyodide</span>
+  <p class="sub">Xiàngqí (ajedrez chino). <b>Dos agentes independientes</b> — <b style="color:var(--red)">Rojo</b> y <b style="color:#e9e4da">Negro</b> — juegan entre sí. Cada uno tiene su propio cerebro, empieza <b>sin saber nada</b> (todas las piezas valen 1) y <b style="color:var(--gold-soft)">aprende el valor de cada pieza</b> según gane o pierda. Míralos aprender desde la primera partida.</p>
 </header>
 <div class="stage">
   <div class="left">
     <div class="board-wrap"><div class="board" id="board"><div class="pieces" id="pieces"></div></div></div>
   </div>
   <div class="right">
-    <div class="card banner" id="banner"><span class="dot"></span><span id="bannerText">Cargando Python (PyScript)… la primera carga descarga el intérprete y puede tardar unos segundos.</span></div>
+    <div class="card banner" id="banner"><span class="dot"></span><span id="bannerText">Cargando modelo…</span></div>
     <div class="turn">
       <div class="side red" id="sideR"><b>帥</b>Rojo</div>
       <div class="side black" id="sideB"><b>將</b>Negro</div>
@@ -114,10 +109,10 @@
       <div class="stat"><p class="k">ε explora</p><p class="v" id="epsV">0.60</p></div>
     </div>
     <div class="controls">
-      <button class="primary" id="run" disabled>▶ Entrenar</button>
-      <button id="stepBtn" disabled>Jugada</button>
-      <button id="newGame" disabled>Nueva partida</button>
-      <button id="resetAgent" disabled>Reiniciar desde cero</button>
+      <button class="primary" id="run">▶ Entrenar</button>
+      <button id="stepBtn">Jugada</button>
+      <button id="newGame">Nueva partida</button>
+      <button id="resetAgent">Reiniciar desde cero</button>
     </div>
     <div class="card">
       <div class="row" style="margin-bottom:9px"><span>Velocidad</span><input type="range" id="speed" min="0" max="100" value="60"><span id="turboTag" style="font-family:var(--font-mono);font-size:.7rem"></span></div>
@@ -138,10 +133,11 @@
   </div>
 </div>
 <footer>
-  <b>Agentes (en Python):</b> dos jugadores independientes, cada uno con su propio modelo = evaluación lineal de material + búsqueda negamax; aprenden sus pesos por resultado de partida (Monte-Carlo). El código es <b>engine.py</b> y <b>agent.py</b>, ejecutados en el navegador con PyScript (Pyodide). Nota: por ir en Python compilado a WebAssembly, es más lento que la versión JavaScript.
+  <b>Reglas:</b> General y Consejeros no salen del palacio; Elefantes no cruzan el río; el Caballo puede ser bloqueado "por la pata"; el Carro se mueve como la torre; el Cañón necesita una pieza-pantalla para capturar; el Soldado avanza y, tras cruzar el río, también de lado. Prohibido dejar los dos generales enfrentados. Se gana por jaque mate o ahogado.
+  <b>Agentes:</b> dos jugadores independientes (Rojo y Negro), cada uno con su propio modelo = evaluación lineal de material + búsqueda negamax (2 jugadas); cada uno aprende sus pesos por resultado de partida (Monte-Carlo).
 </footer>
-
-<script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
-<script type="py" src="./main.py" config="./pyconfig.json"></script>
+<script src="engine.js"></script>
+<script src="agent.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

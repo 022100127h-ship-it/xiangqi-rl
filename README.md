@@ -41,8 +41,8 @@ sirve como sitio estático igual que la versión JS. Archivos: `py.html`, `main.
 interfaz) y `pyconfig.json` (carga engine.py y agent.py en el navegador). Es más lento que
 la versión JavaScript porque descarga y ejecuta el intérprete de Python.
 
-- Versión JavaScript (rápida): `index.html`
-- Versión Python (PyScript): `py.html`
+- Versión Python (PyScript) — **página principal**: `index.html`
+- Versión JavaScript (rápida): `js.html`
 
 ## El modelo (qué aprende por refuerzo)
 
