@@ -20,6 +20,13 @@ stats = {"games": 0, "red": 0, "black": 0, "draws": 0}
 st = None
 running = False
 
+mode = "auto"          # "auto" = auto-juego/entrenamiento ; "human" = juegas tú contra el agente
+human_color = "r"      # tú juegas Rojo
+agent_color = "b"      # el agente (modelo) juega Negro
+HUMAN_DEPTH = 2        # profundidad del rival en modo humano
+g_sel = None           # casilla seleccionada por el humano (r,c)
+g_targets = []         # destinos legales de la pieza seleccionada
+
 # ---- geometría del tablero ----
 M = 0.9
 Wt = 8 + 2 * M
@@ -63,16 +70,24 @@ def render(B, last):
             p = B[r][c]
             if p is None:
                 continue
-            html += f'<div class="pc {p[0]}" style="left:{leftP(c)}%;top:{topP(r)}%">{XQ.CH[p[0]][p[1]]}</div>'
+            sel = " sel" if g_sel == (r, c) else ""
+            html += f'<div class="pc {p[0]}{sel}" style="left:{leftP(c)}%;top:{topP(r)}%">{XQ.CH[p[0]][p[1]]}</div>'
+    for (r, c) in g_targets:
+        cap = " cap" if B[r][c] is not None else ""
+        html += f'<div class="tgt{cap}" style="left:{leftP(c)}%;top:{topP(r)}%"></div>'
     pieces.innerHTML = html
 
 # ---- partida ----
 def new_game():
-    global st
+    global st, g_sel, g_targets
+    g_sel = None
+    g_targets = []
     st = {"B": XQ.init_board(), "turn": "r", "ply": 0, "rec": [], "over": False, "last": None}
+    board.classList.toggle("human", mode == "human")
     render(st["B"], None)
     update_turn(); update_hud()
-    set_banner("", 'Nueva partida. El agente <b style="color:var(--red)">Rojo</b> mueve primero.')
+    if mode != "human":
+        set_banner("", 'Nueva partida. El agente <b style="color:var(--red)">Rojo</b> mueve primero.')
 
 def end_game(z, how):
     global eps
@@ -177,9 +192,10 @@ async def loop():
             await asyncio.sleep(delay_s())
 
 def play():
-    global running
+    global running, mode
     if running:
         return
+    mode = "auto"
     running = True
     q("#run").innerText = "⏸ Pausar"
     asyncio.ensure_future(loop())
@@ -191,30 +207,137 @@ def pause():
 
 @when("click", "#run")
 def on_run(evt):
-    pause() if running else play()
+    global mode
+    if running:
+        pause()
+    else:
+        if mode == "human":
+            mode = "auto"
+            new_game()
+        play()
 
 @when("click", "#stepBtn")
 def on_step(evt):
+    if mode == "human":
+        return
     pause()
     new_game() if st["over"] else step_game()
 
 @when("click", "#newGame")
 def on_new(evt):
-    was = running
-    pause(); new_game()
-    if was:
-        play()
+    if mode == "human":
+        pause(); new_game(); banner_human()
+    else:
+        was = running
+        pause(); new_game()
+        if was:
+            play()
 
 @when("click", "#resetAgent")
 def on_reset(evt):
-    global agentR, agentB, stats, eps
+    global agentR, agentB, stats, eps, mode
     pause()
+    mode = "auto"
     agentR = A.create_model()
     agentB = A.create_model()
     stats = {"games": 0, "red": 0, "black": 0, "draws": 0}
     eps = 0.6
     new_game(); draw_bars(); draw_tally(); update_hud()
     set_banner("", "Dos agentes nuevos, desde cero. Pulsa ▶ Entrenar.")
+
+# ---- modo humano: juegas tú contra el modelo (agente Negro) ----
+def banner_human():
+    set_banner("", 'Modo humano: tú juegas <b style="color:var(--red)">Rojo</b>. Toca una pieza roja y luego su destino; el agente responde con <b style="color:#e9e4da">Negro</b>.')
+
+def start_human():
+    global mode
+    pause()
+    mode = "human"
+    new_game()
+    banner_human()
+
+def finish_human(winner, how):
+    st["over"] = True
+    if winner == human_color:
+        who, cls = '<b style="color:var(--red)">¡Ganaste!</b>', "red"
+    else:
+        who, cls = '<b style="color:#e9e4da">Gana el agente (Negro)</b>', "black"
+    set_banner(cls, f'🏁 {who} ({how}) en {st["ply"]} jugadas. Pulsa «Nueva partida» para otra.')
+
+async def agent_reply():
+    await asyncio.sleep(0.25)
+    if st is None or st["over"] or mode != "human":
+        return
+    agent = agentB if agent_color == "b" else agentR
+    m = A.choose_move(st["B"], agent_color, agent, 0.0, HUMAN_DEPTH)
+    if m is None:
+        finish_human(human_color, "jaque mate" if XQ.in_check(st["B"], agent_color) else "ahogado")
+        return
+    st["B"] = XQ.apply_move(st["B"], m)
+    st["last"] = m
+    st["ply"] += 1
+    st["turn"] = human_color
+    render(st["B"], m)
+    update_hud()
+    if not XQ.legal_moves(st["B"], human_color):
+        finish_human(agent_color, "jaque mate" if XQ.in_check(st["B"], human_color) else "ahogado")
+        return
+    chk = XQ.in_check(st["B"], human_color)
+    set_banner("red" if chk else "", "Tu turno (Rojo)." + (" ¡Estás en jaque!" if chk else ""))
+
+def do_human_move(frm, to):
+    global g_sel, g_targets
+    m = (frm[0], frm[1], to[0], to[1])
+    st["B"] = XQ.apply_move(st["B"], m)
+    st["last"] = m
+    st["ply"] += 1
+    g_sel = None
+    g_targets = []
+    st["turn"] = agent_color
+    render(st["B"], m)
+    update_hud()
+    if not XQ.legal_moves(st["B"], agent_color):
+        finish_human(human_color, "jaque mate" if XQ.in_check(st["B"], agent_color) else "ahogado")
+        return
+    set_banner("", "El agente (Negro) piensa…")
+    asyncio.ensure_future(agent_reply())
+
+def handle_pick(r, c):
+    global g_sel, g_targets
+    B = st["B"]
+    p = B[r][c]
+    if g_sel is None:
+        if p is not None and p[0] == human_color:
+            g_sel = (r, c)
+            g_targets = [(mv[2], mv[3]) for mv in XQ.legal_moves(B, human_color) if mv[0] == r and mv[1] == c]
+            render(B, st["last"])
+    else:
+        if (r, c) in g_targets:
+            do_human_move(g_sel, (r, c))
+        elif p is not None and p[0] == human_color:
+            g_sel = (r, c)
+            g_targets = [(mv[2], mv[3]) for mv in XQ.legal_moves(B, human_color) if mv[0] == r and mv[1] == c]
+            render(B, st["last"])
+        else:
+            g_sel = None
+            g_targets = []
+            render(B, st["last"])
+
+@when("click", "#board")
+def on_board(evt):
+    if mode != "human" or st is None or st["over"] or st["turn"] != human_color:
+        return
+    rect = board.getBoundingClientRect()
+    if rect.width == 0:
+        return
+    c = round((evt.clientX - rect.left) / rect.width * Wt - M)
+    r = 9 - round((evt.clientY - rect.top) / rect.height * Ht - M)
+    if 0 <= c <= 8 and 0 <= r <= 9:
+        handle_pick(r, c)
+
+@when("click", "#playHuman")
+def on_play_human(evt):
+    start_human()
 
 @when("change", "#learn")
 def on_learn(evt):
@@ -231,6 +354,6 @@ new_game()
 draw_bars()
 draw_tally()
 update_hud()
-for _id in ("#run", "#stepBtn", "#newGame", "#resetAgent"):
+for _id in ("#run", "#stepBtn", "#newGame", "#resetAgent", "#playHuman"):
     q(_id).disabled = False
 set_banner("", 'Dos agentes <b>sin entrenar</b>, en Python (PyScript). Pulsa ▶ Entrenar y míralos aprender.')
