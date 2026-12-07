@@ -356,4 +356,5 @@ draw_tally()
 update_hud()
 for _id in ("#run", "#stepBtn", "#newGame", "#resetAgent", "#playHuman"):
     q(_id).disabled = False
-set_banner("", 'Dos agentes <b>sin entrenar</b>, en Python (PyScript). Pulsa ▶ Entrenar y míralos aprender.')
+q("#run").innerText = "▶ Entrenar"
+set_banner("", 'Dos agentes <b>sin entrenar</b>, en Python (PyScript). Pulsa ▶ Entrenar y míralos aprender. Para jugar tú, pulsa 🎮 Jugar yo.')
